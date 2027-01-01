@@ -227,14 +227,30 @@ export function PortfolioProvider({ children }) {
       fetchFromMongo(false);
     };
 
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchFromMongo(false);
+      }
+    };
+
+    // Lightweight background sync every 10s when tab is visible so Admin edits appear automatically
+    const pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchFromMongo(false);
+      }
+    }, 10000);
+
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
+      clearInterval(pollTimer);
       bc?.close();
       channelRef.current = null;
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [fetchFromMongo]);
 

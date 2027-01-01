@@ -1,21 +1,63 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import BentoTile from './BentoTile';
 import { usePortfolio } from '../context/PortfolioContext';
+import { resolveProjectMeta, sortReposByOrder } from '../data/portfolioData';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
 function ReviewSubmitPage({ onExit }) {
   const { data } = usePortfolio();
-  const profile = data.profile;
+  const { profile, featuredProjects = {}, hiddenRepos = [], projectOrder = [] } = data;
+
+  const clientProjects = useMemo(() => {
+    const hiddenSet = new Set(hiddenRepos);
+    const items = Object.entries(featuredProjects)
+      .filter(([key]) => !hiddenSet.has(key))
+      .map(([key, rawMeta]) => {
+        const meta = resolveProjectMeta(key, rawMeta || {});
+        return {
+          key,
+          name: key,
+          title: meta.title || key.replace(/[-_]/g, ' '),
+          clientProject: Boolean(meta.clientProject),
+        };
+      })
+      .filter((p) => p.clientProject);
+
+    return sortReposByOrder(items, projectOrder, featuredProjects);
+  }, [featuredProjects, hiddenRepos, projectOrder]);
 
   const [form, setForm] = useState({
     clientName: '',
     role: '',
     company: '',
+    projectKey: '',
     project: '',
+    customProject: '',
     rating: 0,
     message: '',
   });
+
+  // Auto-select project if opened via ?project=<key> share link
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const preselect = params.get('project');
+      if (!preselect || clientProjects.length === 0) return;
+      const match = clientProjects.find(
+        (p) => p.key.toLowerCase() === preselect.toLowerCase()
+      );
+      if (match) {
+        setForm((prev) =>
+          prev.projectKey
+            ? prev
+            : { ...prev, projectKey: match.key, project: match.title }
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, [clientProjects]);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -31,13 +73,26 @@ function ReviewSubmitPage({ onExit }) {
       return;
     }
 
+    const selectedProjectTitle =
+      form.projectKey === '__other__'
+        ? form.customProject.trim()
+        : form.project;
+
     setSubmitting(true);
     setError('');
     try {
       const res = await fetch(`${API_BASE}/api/reviews`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          clientName: form.clientName,
+          role: form.role,
+          company: form.company,
+          project: selectedProjectTitle,
+          projectKey: form.projectKey === '__other__' ? '' : form.projectKey,
+          rating: form.rating,
+          message: form.message,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
@@ -148,15 +203,42 @@ function ReviewSubmitPage({ onExit }) {
                 </div>
                 <div className="form-group">
                   <label htmlFor="clientProject">Project Built</label>
-                  <input
+                  <select
                     id="clientProject"
-                    type="text"
-                    placeholder="e.g. Corporate Website"
-                    value={form.project}
-                    onChange={(e) => setForm({ ...form, project: e.target.value })}
-                  />
+                    value={form.projectKey}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const match = clientProjects.find((p) => p.key === val);
+                      setForm({
+                        ...form,
+                        projectKey: val,
+                        project: match ? match.title : '',
+                      });
+                    }}
+                  >
+                    <option value="">Select your project...</option>
+                    {clientProjects.map((proj) => (
+                      <option key={proj.key} value={proj.key}>
+                        {proj.title}
+                      </option>
+                    ))}
+                    <option value="__other__">Other Project</option>
+                  </select>
                 </div>
               </div>
+
+              {form.projectKey === '__other__' && (
+                <div className="form-group">
+                  <label htmlFor="customProject">Project Name</label>
+                  <input
+                    id="customProject"
+                    type="text"
+                    placeholder="Enter project name..."
+                    value={form.customProject}
+                    onChange={(e) => setForm({ ...form, customProject: e.target.value })}
+                  />
+                </div>
+              )}
 
               <div className="form-group">
                 <label htmlFor="clientMessage">Your Review *</label>

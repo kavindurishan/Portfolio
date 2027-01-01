@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { clientName, role, company, project, rating, message } = req.body || {};
+      const { clientName, role, company, project, projectKey, rating, message } = req.body || {};
       const cleanName = String(clientName || '').trim();
       const cleanMessage = String(message || '').trim();
 
@@ -52,6 +52,7 @@ export default async function handler(req, res) {
         role: String(role || '').trim().slice(0, 100),
         company: String(company || '').trim().slice(0, 100),
         project: String(project || '').trim().slice(0, 120),
+        projectKey: String(projectKey || '').trim().slice(0, 120),
         rating: safeRating,
         message: cleanMessage.slice(0, 800),
         approved: false,

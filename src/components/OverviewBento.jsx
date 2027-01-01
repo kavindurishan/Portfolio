@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import BentoTile from './BentoTile';
 import { useTypingEffect } from '../hooks/useTypingEffect';
 import { usePortfolio } from '../context/PortfolioContext';
-import { resolveProjectMeta, sortReposByOrder } from '../data/portfolioData';
+import { resolveProjectMeta, sortReposByOrder, findProjectMeta } from '../data/portfolioData';
 
 const CACHE_KEY = 'krm_github_projects_v3';
 const CACHE_TTL = 60 * 60 * 1000;
@@ -88,7 +88,7 @@ function OverviewBento({ onNavigate }) {
     return sortReposByOrder(visible, projectOrder, featuredProjects)
       .slice(0, 3)
       .map((repo) => {
-        const meta = resolveProjectMeta(repo.name, featuredProjects[repo.name] || {});
+        const meta = resolveProjectMeta(repo.name, findProjectMeta(featuredProjects, repo.name));
         const ogImage = `https://opengraph.githubassets.com/1/${repo.owner?.login || profile.githubUsername}/${repo.name}`;
         const fullTitle = meta.title || repo.name.replace(/[-_]/g, ' ');
         const updated = repo.updated_at

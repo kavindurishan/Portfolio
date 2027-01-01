@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import BentoTile from './BentoTile';
 import { usePortfolio } from '../context/PortfolioContext';
-import { resolveProjectMeta, normalizeProjectCategory, sortReposByOrder } from '../data/portfolioData';
+import { resolveProjectMeta, normalizeProjectCategory, sortReposByOrder, findProjectMeta } from '../data/portfolioData';
 
 const CACHE_KEY = 'krm_github_projects_v3';
 const CACHE_TTL = 60 * 60 * 1000;
 const ITEMS_PER_PAGE = 6;
+const API_BASE = import.meta.env.VITE_API_URL || '';
 
 function getCached() {
   try {
@@ -117,7 +118,7 @@ function CompactProjectCard({ repo, meta, profile, onSelect }) {
   );
 }
 
-function ProjectDetailModal({ item, onClose }) {
+function ProjectDetailModal({ item, projectReviews = [], onClose }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
@@ -167,6 +168,35 @@ function ProjectDetailModal({ item, onClose }) {
             ))}
           </div>
 
+          {projectReviews.length > 0 && (
+            <div className="modal-reviews-box">
+              <span className="tile-kicker" style={{ marginBottom: 10 }}>
+                <i className="fa-solid fa-star" />
+                Client Review
+              </span>
+              {projectReviews.map((rev) => (
+                <div className="modal-review-item" key={rev._id || rev.clientName}>
+                  <div className="review-card-stars" style={{ marginBottom: 6 }}>
+                    {Array.from({ length: rev.rating || 5 }).map((_, i) => (
+                      <i key={i} className="fa-solid fa-star" />
+                    ))}
+                  </div>
+                  <p style={{ margin: '0 0 8px', fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                    &ldquo;{rev.message}&rdquo;
+                  </p>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                    {rev.clientName}
+                    {(rev.role || rev.company) && (
+                      <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: 6 }}>
+                        · {[rev.role, rev.company].filter(Boolean).join(', ')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {info.liveUrl && (
             <div className="project-modal-actions">
               <a
@@ -194,7 +224,23 @@ function WorkStudio() {
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [approvedReviews, setApprovedReviews] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/api/reviews`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.ok && Array.isArray(json.reviews)) {
+          setApprovedReviews(json.reviews);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [isFallback, setIsFallback] = useState(false);
 
   const loadRepos = useCallback(async (force = false) => {
@@ -257,7 +303,7 @@ function WorkStudio() {
   }, [githubRepos, featuredProjects, hiddenRepos, projectOrder, profile]);
 
   const getMetaForRepo = useCallback(
-    (repoName) => resolveProjectMeta(repoName, featuredProjects[repoName] || {}),
+    (repoName) => resolveProjectMeta(repoName, findProjectMeta(featuredProjects, repoName)),
     [featuredProjects]
   );
 
@@ -458,6 +504,17 @@ function WorkStudio() {
       {selectedProject && (
         <ProjectDetailModal
           item={selectedProject}
+          projectReviews={approvedReviews.filter((rev) => {
+            const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const repoNorm = norm(selectedProject.repo?.name);
+            const titleNorm = norm(selectedProject.info?.title);
+            const revKeyNorm = norm(rev.projectKey);
+            const revProjNorm = norm(rev.project);
+            return (
+              (revKeyNorm && (revKeyNorm === repoNorm || revKeyNorm === titleNorm)) ||
+              (revProjNorm && (revProjNorm === titleNorm || revProjNorm === repoNorm))
+            );
+          })}
           onClose={() => setSelectedProject(null)}
         />
       )}

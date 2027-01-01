@@ -539,6 +539,16 @@ export function normalizeProjectCategory(category, tags = [], language = '') {
   return 'Web Apps';
 }
 
+export function findProjectMeta(featuredProjects = {}, repoName = '') {
+  if (!featuredProjects || !repoName) return {};
+  if (featuredProjects[repoName]) return featuredProjects[repoName];
+  const norm = String(repoName).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const matchedKey = Object.keys(featuredProjects).find(
+    (k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === norm
+  );
+  return matchedKey ? featuredProjects[matchedKey] : {};
+}
+
 export function resolveProjectMeta(repoName, meta = {}) {
   const hay = `${repoName || ''} ${meta.title || ''}`.toLowerCase();
   const preset = PROJECT_PRESETS.find((p) => hay.includes(p.match));

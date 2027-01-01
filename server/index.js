@@ -137,7 +137,7 @@ app.get('/api/reviews', async (req, res) => {
 
 app.post('/api/reviews', async (req, res) => {
   try {
-    const { clientName, role, company, project, rating, message } = req.body || {};
+    const { clientName, role, company, project, projectKey, rating, message } = req.body || {};
     const cleanName = String(clientName || '').trim();
     const cleanMessage = String(message || '').trim();
 
@@ -151,6 +151,7 @@ app.post('/api/reviews', async (req, res) => {
       role: String(role || '').trim().slice(0, 100),
       company: String(company || '').trim().slice(0, 100),
       project: String(project || '').trim().slice(0, 120),
+      projectKey: String(projectKey || '').trim().slice(0, 120),
       rating: Math.min(5, Math.max(1, Number(rating) || 5)),
       message: cleanMessage.slice(0, 800),
       approved: false,

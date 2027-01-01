@@ -145,6 +145,17 @@ function AdminStudio({ onExit }) {
         </div>
       )}
 
+      {(dbStatus === 'error' || dbStatus === 'offline') && (
+        <div className="form-feedback error" style={{ marginBottom: 18, marginTop: 0 }}>
+          <i className="fa-solid fa-circle-exclamation" />
+          <span>
+            {dbStatus === 'error'
+              ? `MongoDB save failed: ${dbError || 'Check connection / Admin PIN.'}`
+              : 'MongoDB API is offline — make sure MONGODB_URI is set in Vercel / .env.'}
+          </span>
+        </div>
+      )}
+
       {/* SECTION TABS */}
       <BentoTile style={{ padding: '12px 16px', marginBottom: 18 }}>
         <div className="spotlight-tabs">
@@ -233,6 +244,10 @@ function AdminStudio({ onExit }) {
       {activeTab === 'reviews' && (
         <ReviewsManager
           adminPin={getAdminPin()}
+          featuredProjects={data.featuredProjects}
+          hiddenRepos={data.hiddenRepos || []}
+          projectOrder={data.projectOrder || []}
+          shortName={data.profile?.shortName || 'Kavindu Rishan'}
           onNotify={notify}
         />
       )}
@@ -1645,13 +1660,53 @@ function ProfileManager({ profile, onSave, onChangePin }) {
    7. CLIENT REVIEWS MANAGER
    ========================================================================== */
 
-function ReviewsManager({ adminPin, onNotify }) {
+function ReviewsManager({
+  adminPin,
+  featuredProjects = {},
+  hiddenRepos = [],
+  projectOrder = [],
+  shortName = 'Kavindu Rishan',
+  onNotify,
+}) {
   const API_BASE = import.meta.env.VITE_API_URL || '';
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedMsg, setCopiedMsg] = useState(false);
+  const [shareClientName, setShareClientName] = useState('');
+  const [shareProjectKey, setShareProjectKey] = useState('');
 
-  const reviewLink = `${window.location.origin}/review`;
+  const clientProjects = useMemo(() => {
+    const hiddenSet = new Set(hiddenRepos);
+    const items = Object.entries(featuredProjects)
+      .filter(([key]) => !hiddenSet.has(key))
+      .map(([key, rawMeta]) => {
+        const meta = resolveProjectMeta(key, rawMeta || {});
+        return {
+          key,
+          name: key,
+          title: meta.title || key.replace(/[-_]/g, ' '),
+          clientProject: Boolean(meta.clientProject),
+        };
+      })
+      .filter((p) => p.clientProject);
+
+    return sortReposByOrder(items, projectOrder, featuredProjects);
+  }, [featuredProjects, hiddenRepos, projectOrder]);
+
+  const selectedShareProject = clientProjects.find((p) => p.key === shareProjectKey);
+  const reviewLink = shareProjectKey
+    ? `${window.location.origin}/review?project=${encodeURIComponent(shareProjectKey)}`
+    : `${window.location.origin}/review`;
+
+  const greeting = shareClientName.trim() ? `Hi ${shareClientName.trim()},` : 'Hi,';
+  const projectPhrase = selectedShareProject
+    ? `the ${selectedShareProject.title} project I built for you`
+    : 'the project we worked on together';
+
+  const autoShareMessage = `${greeting}\n\nI'm updating my developer portfolio and showcasing ${projectPhrase}. Would you mind taking 1 minute to share a quick review using the link below?\n\n${reviewLink}\n\nThank you so much!\n— ${shortName}`;
+
+  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(autoShareMessage)}`;
 
   const loadReviews = useCallback(async () => {
     setLoading(true);
@@ -1679,10 +1734,21 @@ function ReviewsManager({ adminPin, onNotify }) {
     try {
       await navigator.clipboard.writeText(reviewLink);
       setCopiedLink(true);
-      onNotify('Client review link copied! Share it via WhatsApp or Email.');
+      onNotify('Review link copied!');
       setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       onNotify(reviewLink);
+    }
+  };
+
+  const handleCopyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(autoShareMessage);
+      setCopiedMsg(true);
+      onNotify('Message + link copied! Paste directly into WhatsApp or Email.');
+      setTimeout(() => setCopiedMsg(false), 2200);
+    } catch {
+      onNotify('Could not copy message.');
     }
   };
 
@@ -1731,29 +1797,72 @@ function ReviewsManager({ adminPin, onNotify }) {
   return (
     <div className="bento-mosaic">
       <BentoTile className="span-12">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-          <div>
-            <span className="tile-kicker" style={{ marginBottom: 6 }}>
-              <i className="fa-solid fa-link" />
-              Shareable Client Feedback Link
-            </span>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: 0 }}>
-              Send this link to your clients so they can submit a review directly to MongoDB:{' '}
-              <strong style={{ color: 'var(--accent-copper)', fontFamily: 'var(--font-mono)', fontSize: '0.82rem' }}>
-                {reviewLink}
-              </strong>
-            </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
+          <span className="tile-kicker" style={{ marginBottom: 0 }}>
+            <i className="fa-solid fa-paper-plane" />
+            Share Review Request With Client
+          </span>
+          <button type="button" className="btn btn-sm" onClick={loadReviews} disabled={loading}>
+            <i className={`fa-solid fa-arrows-rotate${loading ? ' fa-spin' : ''}`} />
+            Refresh Reviews
+          </button>
+        </div>
+
+        <div className="form-row-2" style={{ marginBottom: 12 }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Client Name (Optional)</label>
+            <input
+              type="text"
+              placeholder="e.g. Kasun"
+              value={shareClientName}
+              onChange={(e) => setShareClientName(e.target.value)}
+            />
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-copper btn-sm" onClick={handleCopyLink}>
-              <i className={copiedLink ? 'fa-solid fa-check' : 'fa-regular fa-copy'} />
-              {copiedLink ? 'Link Copied!' : 'Copy Review Link'}
-            </button>
-            <button type="button" className="btn btn-sm" onClick={loadReviews} disabled={loading}>
-              <i className={`fa-solid fa-arrows-rotate${loading ? ' fa-spin' : ''}`} />
-              Refresh
-            </button>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Select Client Project (Pre-selects on form)</label>
+            <select
+              value={shareProjectKey}
+              onChange={(e) => setShareProjectKey(e.target.value)}
+            >
+              <option value="">Any Project (Client chooses)</option>
+              {clientProjects.map((proj) => (
+                <option key={proj.key} value={proj.key}>
+                  {proj.title}
+                </option>
+              ))}
+            </select>
           </div>
+        </div>
+
+        <div className="form-group" style={{ marginBottom: 14 }}>
+          <label>Auto-Generated Message Preview</label>
+          <textarea
+            rows="5"
+            readOnly
+            value={autoShareMessage}
+            style={{ minHeight: 115, fontFamily: 'var(--font-sans)', fontSize: '0.86rem' }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <a
+            href={whatsappShareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-sm"
+            style={{ background: '#25d366', borderColor: '#25d366', color: '#ffffff' }}
+          >
+            <i className="fa-brands fa-whatsapp" />
+            Send via WhatsApp
+          </a>
+          <button type="button" className="btn btn-copper btn-sm" onClick={handleCopyMessage}>
+            <i className={copiedMsg ? 'fa-solid fa-check' : 'fa-regular fa-copy'} />
+            {copiedMsg ? 'Message Copied!' : 'Copy Message + Link'}
+          </button>
+          <button type="button" className="btn btn-sm" onClick={handleCopyLink}>
+            <i className={copiedLink ? 'fa-solid fa-check' : 'fa-solid fa-link'} />
+            {copiedLink ? 'Link Copied!' : 'Copy Link Only'}
+          </button>
         </div>
       </BentoTile>
 
