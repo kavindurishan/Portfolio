@@ -150,8 +150,8 @@ function AdminStudio({ onExit }) {
           <i className="fa-solid fa-circle-exclamation" />
           <span>
             {dbStatus === 'error'
-              ? `MongoDB save failed: ${dbError || 'Check connection / Admin PIN.'}`
-              : 'MongoDB API is offline — make sure MONGODB_URI is set in Vercel / .env.'}
+              ? `MongoDB error: ${dbError || 'Check connection / Admin PIN.'}`
+              : `MongoDB API offline${dbError ? ` (${dbError})` : ''} — make sure MONGODB_URI is set in Vercel / .env.`}
           </span>
         </div>
       )}

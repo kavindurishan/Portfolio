@@ -167,29 +167,37 @@ export function PortfolioProvider({ children }) {
     if (isSavingRef.current) return;
     try {
       const res = await fetch(`${API_BASE}/api/portfolio`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-
-      if (json?.ok) {
-        setDbStatus('connected');
-        setDbError('');
-        if (json.data) {
-          if (json.updatedAt && json.updatedAt !== lastUpdatedAtRef.current) {
-            const merged = mergePortfolioState(json.data);
-            lastUpdatedAtRef.current = json.updatedAt;
-            dataRef.current = merged;
-            setData(merged);
-            saveLocalCache(merged, json.updatedAt);
-          }
-        } else if (seedIfEmpty) {
-          // MongoDB is empty — auto-seed current portfolio data into MongoDB
-          syncToMongo(dataRef.current);
-        }
-      } else {
-        setDbStatus('offline');
+      const text = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`API returned non-JSON (HTTP ${res.status})`);
       }
-    } catch {
+
+      if (!res.ok || !json?.ok) {
+        setDbStatus('error');
+        setDbError(json?.error || `HTTP ${res.status}`);
+        return;
+      }
+
+      setDbStatus('connected');
+      setDbError('');
+      if (json.data) {
+        if (json.updatedAt && json.updatedAt !== lastUpdatedAtRef.current) {
+          const merged = mergePortfolioState(json.data);
+          lastUpdatedAtRef.current = json.updatedAt;
+          dataRef.current = merged;
+          setData(merged);
+          saveLocalCache(merged, json.updatedAt);
+        }
+      } else if (seedIfEmpty) {
+        // MongoDB is empty — auto-seed current portfolio data into MongoDB
+        syncToMongo(dataRef.current);
+      }
+    } catch (err) {
       setDbStatus('offline');
+      setDbError(err?.message || 'Cannot reach /api/portfolio');
     }
   }, [syncToMongo]);
 
