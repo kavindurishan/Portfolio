@@ -8,6 +8,7 @@ import {
   FEATURED_PROJECT_META,
   FALLBACK_REPOS,
   HIDDEN_REPOS,
+  PROJECT_ORDER,
   LEADERSHIP_DATA,
   SOCIAL_IMPACT_DATA,
 } from '../data/portfolioData';
@@ -27,6 +28,7 @@ export const DEFAULT_PORTFOLIO_STATE = {
   featuredProjects: FEATURED_PROJECT_META,
   fallbackRepos: FALLBACK_REPOS,
   hiddenRepos: HIDDEN_REPOS || [],
+  projectOrder: PROJECT_ORDER || [],
   leadership: LEADERSHIP_DATA,
   socialImpact: SOCIAL_IMPACT_DATA,
 };

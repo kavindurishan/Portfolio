@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import BentoTile from './BentoTile';
 import { useTypingEffect } from '../hooks/useTypingEffect';
 import { usePortfolio } from '../context/PortfolioContext';
-import { resolveProjectMeta } from '../data/portfolioData';
+import { resolveProjectMeta, sortReposByOrder } from '../data/portfolioData';
 
 const CACHE_KEY = 'krm_github_projects_v3';
 const CACHE_TTL = 60 * 60 * 1000;
@@ -26,6 +26,7 @@ function OverviewBento({ onNavigate }) {
     featuredProjects,
     fallbackRepos,
     hiddenRepos = [],
+    projectOrder = [],
     skillCategories,
     leadership,
     education,
@@ -82,19 +83,9 @@ function OverviewBento({ onNavigate }) {
         owner: { login: profile.githubUsername },
       }));
 
-    const getTs = (repo) => {
-      const meta = featuredProjects[repo.name];
-      if (meta?.createdAt) return meta.createdAt;
-      if (repo.pushed_at) return new Date(repo.pushed_at).getTime();
-      if (repo.updated_at) return new Date(repo.updated_at).getTime();
-      if (meta?.year) return new Date(`${meta.year}-01-01`).getTime();
-      return 0;
-    };
-
     const hiddenSet = new Set(hiddenRepos);
-    return [...customOnly, ...githubRepos]
-      .filter((r) => !hiddenSet.has(r.name))
-      .sort((a, b) => getTs(b) - getTs(a))
+    const visible = [...customOnly, ...githubRepos].filter((r) => !hiddenSet.has(r.name));
+    return sortReposByOrder(visible, projectOrder, featuredProjects)
       .slice(0, 3)
       .map((repo) => {
         const meta = resolveProjectMeta(repo.name, featuredProjects[repo.name] || {});
@@ -125,7 +116,7 @@ function OverviewBento({ onNavigate }) {
           clientProject: Boolean(meta.clientProject),
         };
       });
-  }, [githubRepos, featuredProjects, hiddenRepos, profile]);
+  }, [githubRepos, featuredProjects, hiddenRepos, projectOrder, profile]);
 
   const activeSpotlight = latestThree[selectedIndex] || latestThree[0] || null;
 

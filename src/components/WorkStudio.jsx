@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import BentoTile from './BentoTile';
 import { usePortfolio } from '../context/PortfolioContext';
-import { resolveProjectMeta, normalizeProjectCategory } from '../data/portfolioData';
+import { resolveProjectMeta, normalizeProjectCategory, sortReposByOrder } from '../data/portfolioData';
 
 const CACHE_KEY = 'krm_github_projects_v3';
 const CACHE_TTL = 60 * 60 * 1000;
@@ -188,7 +188,7 @@ function ProjectDetailModal({ item, onClose }) {
 
 function WorkStudio() {
   const { data } = usePortfolio();
-  const { profile, featuredProjects, fallbackRepos, hiddenRepos = [] } = data;
+  const { profile, featuredProjects, fallbackRepos, hiddenRepos = [], projectOrder = [] } = data;
 
   const [githubRepos, setGithubRepos] = useState(() => getCached() || fallbackRepos || []);
   const [filter, setFilter] = useState('all');
@@ -251,20 +251,10 @@ function WorkStudio() {
         owner: { login: profile.githubUsername },
       }));
 
-    const getProjectTimestamp = (repo) => {
-      const meta = featuredProjects[repo.name];
-      if (meta?.createdAt) return meta.createdAt;
-      if (repo.pushed_at) return new Date(repo.pushed_at).getTime();
-      if (repo.updated_at) return new Date(repo.updated_at).getTime();
-      if (meta?.year) return new Date(`${meta.year}-01-01`).getTime();
-      return 0;
-    };
-
     const hiddenSet = new Set(hiddenRepos);
-    return [...customOnly, ...githubRepos]
-      .filter((r) => !hiddenSet.has(r.name))
-      .sort((a, b) => getProjectTimestamp(b) - getProjectTimestamp(a));
-  }, [githubRepos, featuredProjects, hiddenRepos, profile]);
+    const combined = [...customOnly, ...githubRepos].filter((r) => !hiddenSet.has(r.name));
+    return sortReposByOrder(combined, projectOrder, featuredProjects);
+  }, [githubRepos, featuredProjects, hiddenRepos, projectOrder, profile]);
 
   const getMetaForRepo = useCallback(
     (repoName) => resolveProjectMeta(repoName, featuredProjects[repoName] || {}),

@@ -335,6 +335,8 @@ export const FALLBACK_REPOS = [
 
 export const HIDDEN_REPOS = ['New-year'];
 
+export const PROJECT_ORDER = [];
+
 export const LEADERSHIP_DATA = [
   {
     icon: 'fa-solid fa-users',
@@ -496,6 +498,31 @@ const PROJECT_PRESETS = [
     image: '/images/KRM Group Corporate Portfolio Showcase.png',
   },
 ];
+
+export function sortReposByOrder(repos, projectOrder = [], featuredProjects = {}) {
+  const orderMap = new Map(
+    (Array.isArray(projectOrder) ? projectOrder : []).map((key, idx) => [key, idx])
+  );
+
+  const getTs = (repo) => {
+    const key = repo.name || repo.key;
+    const meta = featuredProjects[key];
+    if (meta?.createdAt) return meta.createdAt;
+    if (repo.pushed_at) return new Date(repo.pushed_at).getTime();
+    if (repo.updated_at) return new Date(repo.updated_at).getTime();
+    if (meta?.year) return new Date(`${meta.year}-01-01`).getTime();
+    return repo.ts || 0;
+  };
+
+  return [...repos].sort((a, b) => {
+    const keyA = a.name || a.key;
+    const keyB = b.name || b.key;
+    const idxA = orderMap.has(keyA) ? orderMap.get(keyA) : Number.MAX_SAFE_INTEGER;
+    const idxB = orderMap.has(keyB) ? orderMap.get(keyB) : Number.MAX_SAFE_INTEGER;
+    if (idxA !== idxB) return idxA - idxB;
+    return getTs(b) - getTs(a);
+  });
+}
 
 export function normalizeProjectCategory(category, tags = [], language = '') {
   const exact = String(category || '').trim();

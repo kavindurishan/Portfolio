@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import BentoTile from './BentoTile';
 import { usePortfolio } from '../context/PortfolioContext';
-import { resolveProjectMeta, normalizeProjectCategory } from '../data/portfolioData';
+import { resolveProjectMeta, normalizeProjectCategory, sortReposByOrder } from '../data/portfolioData';
 
 const ADMIN_TABS = [
   { id: 'projects', label: 'Projects', icon: 'fa-solid fa-code' },
@@ -167,6 +167,7 @@ function AdminStudio({ onExit }) {
         <ProjectsManager
           projects={data.featuredProjects}
           hiddenRepos={data.hiddenRepos || []}
+          projectOrder={data.projectOrder || []}
           profile={data.profile}
           fallbackRepos={data.fallbackRepos}
           onSave={(next) => {
@@ -176,6 +177,10 @@ function AdminStudio({ onExit }) {
           onSaveHidden={(nextHidden) => {
             updateSection('hiddenRepos', nextHidden);
             notify('Project visibility updated live!');
+          }}
+          onSaveOrder={(nextOrder) => {
+            updateSection('projectOrder', nextOrder);
+            notify('Project order updated live!');
           }}
         />
       )}
@@ -301,10 +306,12 @@ function compressImageFile(file, maxWidth = 840, quality = 0.78) {
 function ProjectsManager({
   projects,
   hiddenRepos,
+  projectOrder,
   profile,
   fallbackRepos,
   onSave,
   onSaveHidden,
+  onSaveOrder,
 }) {
   const formTileRef = useRef(null);
   const [form, setForm] = useState(EMPTY_PROJECT);
@@ -354,44 +361,45 @@ function ProjectsManager({
     const keys = new Set([...githubRepos.map((r) => r.name), ...Object.keys(projects)]);
     const hiddenSet = new Set(hiddenRepos);
 
-    return Array.from(keys)
-      .map((key) => {
-        const repo = ghMap.get(key);
-        const rawMeta = projects[key];
-        const meta = resolveProjectMeta(key, rawMeta || {});
-        const ogImage = `https://opengraph.githubassets.com/1/${repo?.owner?.login || profile.githubUsername}/${key}`;
-        const ts =
-          rawMeta?.createdAt ||
-          (repo?.pushed_at ? new Date(repo.pushed_at).getTime() : 0) ||
-          (repo?.updated_at ? new Date(repo.updated_at).getTime() : 0) ||
-          (rawMeta?.year ? new Date(`${rawMeta.year}-01-01`).getTime() : 0);
+    const mapped = Array.from(keys).map((key) => {
+      const repo = ghMap.get(key);
+      const rawMeta = projects[key];
+      const meta = resolveProjectMeta(key, rawMeta || {});
+      const ogImage = `https://opengraph.githubassets.com/1/${repo?.owner?.login || profile.githubUsername}/${key}`;
+      const ts =
+        rawMeta?.createdAt ||
+        (repo?.pushed_at ? new Date(repo.pushed_at).getTime() : 0) ||
+        (repo?.updated_at ? new Date(repo.updated_at).getTime() : 0) ||
+        (rawMeta?.year ? new Date(`${rawMeta.year}-01-01`).getTime() : 0);
 
-        return {
-          key,
-          isGitHub: Boolean(repo),
-          hasCustomMeta: Boolean(rawMeta),
-          isHidden: hiddenSet.has(key),
-          title: meta?.title || key.replace(/[-_]/g, ' '),
-          category: normalizeProjectCategory(meta?.category, meta?.tags, repo?.language),
-          year:
-            meta?.year ||
-            (repo?.updated_at ? new Date(repo.updated_at).getFullYear().toString() : ''),
-          image: meta?.image || ogImage,
-          ogImage,
-          description: meta?.description || repo?.description || '',
-          tags: meta?.tags || (repo?.language ? [repo.language] : []),
-          repoUrl:
-            rawMeta && Object.prototype.hasOwnProperty.call(rawMeta, 'repoUrl')
-              ? rawMeta.repoUrl || ''
-              : repo?.html_url || '',
-          liveUrl: meta?.liveUrl ? meta.liveUrl.trim() : '',
-          featured: Boolean(meta?.featured),
-          clientProject: Boolean(meta?.clientProject),
-          ts,
-        };
-      })
-      .sort((a, b) => b.ts - a.ts);
-  }, [githubRepos, projects, hiddenRepos, profile]);
+      return {
+        key,
+        name: key,
+        isGitHub: Boolean(repo),
+        hasCustomMeta: Boolean(rawMeta),
+        isHidden: hiddenSet.has(key),
+        title: meta?.title || key.replace(/[-_]/g, ' '),
+        category: normalizeProjectCategory(meta?.category, meta?.tags, repo?.language),
+        year:
+          meta?.year ||
+          (repo?.updated_at ? new Date(repo.updated_at).getFullYear().toString() : ''),
+        image: meta?.image || ogImage,
+        ogImage,
+        description: meta?.description || repo?.description || '',
+        tags: meta?.tags || (repo?.language ? [repo.language] : []),
+        repoUrl:
+          rawMeta && Object.prototype.hasOwnProperty.call(rawMeta, 'repoUrl')
+            ? rawMeta.repoUrl || ''
+            : repo?.html_url || '',
+        liveUrl: meta?.liveUrl ? meta.liveUrl.trim() : '',
+        featured: Boolean(meta?.featured),
+        clientProject: Boolean(meta?.clientProject),
+        ts,
+      };
+    });
+
+    return sortReposByOrder(mapped, projectOrder, projects);
+  }, [githubRepos, projects, hiddenRepos, projectOrder, profile]);
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -471,6 +479,14 @@ function ProjectsManager({
     const exists = hiddenRepos.includes(key);
     const next = exists ? hiddenRepos.filter((k) => k !== key) : [...hiddenRepos, key];
     onSaveHidden(next);
+  };
+
+  const moveProject = (index, direction) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= allUnifiedProjects.length) return;
+    const keys = allUnifiedProjects.map((p) => p.key);
+    [keys[index], keys[targetIdx]] = [keys[targetIdx], keys[index]];
+    onSaveOrder(keys);
   };
 
   const handleDelete = (item) => {
@@ -655,7 +671,7 @@ function ProjectsManager({
         </div>
 
         <div className="admin-item-list">
-          {allUnifiedProjects.map((item) => (
+          {allUnifiedProjects.map((item, idx) => (
             <div
               className="admin-list-row"
               key={item.key}
@@ -664,6 +680,28 @@ function ProjectsManager({
                 borderColor: editingKey === item.key ? 'var(--accent-copper)' : undefined,
               }}
             >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 26, height: 26, fontSize: '0.7rem' }}
+                  title="Move up"
+                  disabled={idx === 0}
+                  onClick={() => moveProject(idx, -1)}
+                >
+                  <i className="fa-solid fa-chevron-up" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 26, height: 26, fontSize: '0.7rem' }}
+                  title="Move down"
+                  disabled={idx === allUnifiedProjects.length - 1}
+                  onClick={() => moveProject(idx, 1)}
+                >
+                  <i className="fa-solid fa-chevron-down" />
+                </button>
+              </div>
               <img
                 src={item.image}
                 alt={item.title}
