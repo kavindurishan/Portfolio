@@ -59,10 +59,21 @@ function loadInitialState() {
 
 function saveLocalCache(nextData, updatedAt) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextData));
+    // Never store multi-MB base64 PDFs in localStorage (5MB browser quota)
+    const lightCopy =
+      nextData?.profile?.cvUrl?.startsWith('data:')
+        ? {
+            ...nextData,
+            profile: {
+              ...nextData.profile,
+              cvUrl: '/api/cv',
+            },
+          }
+        : nextData;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(lightCopy));
     if (updatedAt) localStorage.setItem(UPDATED_AT_KEY, updatedAt);
   } catch {
-    // ignore quota errors
+    // If localStorage is full, MongoDB still holds the authoritative copy
   }
 }
 
@@ -75,6 +86,7 @@ export function PortfolioProvider({ children }) {
 
   const dataRef = useRef(data);
   dataRef.current = data;
+  const isSavingRef = useRef(false);
 
   const lastUpdatedAtRef = useRef(
     (() => {
@@ -106,6 +118,7 @@ export function PortfolioProvider({ children }) {
 
   const syncToMongo = useCallback(
     async (payload) => {
+      isSavingRef.current = true;
       setDbStatus('saving');
       setDbError('');
       try {
@@ -141,12 +154,15 @@ export function PortfolioProvider({ children }) {
         setDbStatus('error');
         setDbError(err.message || 'Unable to reach MongoDB API');
         return { ok: false, error: err.message };
+      } finally {
+        isSavingRef.current = false;
       }
     },
     [getAdminPin, broadcastUpdate]
   );
 
   const fetchFromMongo = useCallback(async (seedIfEmpty = false) => {
+    if (isSavingRef.current) return;
     try {
       const res = await fetch(`${API_BASE}/api/portfolio`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -156,9 +172,9 @@ export function PortfolioProvider({ children }) {
         setDbStatus('connected');
         setDbError('');
         if (json.data) {
-          if (!lastUpdatedAtRef.current || json.updatedAt !== lastUpdatedAtRef.current) {
+          if (json.updatedAt && json.updatedAt !== lastUpdatedAtRef.current) {
             const merged = mergePortfolioState(json.data);
-            lastUpdatedAtRef.current = json.updatedAt || '';
+            lastUpdatedAtRef.current = json.updatedAt;
             dataRef.current = merged;
             setData(merged);
             saveLocalCache(merged, json.updatedAt);

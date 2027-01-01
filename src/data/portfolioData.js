@@ -227,6 +227,17 @@ export const FEATURED_PROJECT_META = {
     clientProject: true,
     year: '2026',
   },
+  'KRM_Group': {
+    title: 'KRM Group',
+    category: 'Web Apps',
+    image: '/images/KRM Group Corporate Portfolio Showcase.png',
+    description:
+      'Corporate portfolio and digital presence for KRM Group showcasing business verticals, services, and modern brand identity with a clean responsive experience.',
+    tags: ['React', 'JavaScript', 'CSS3', 'Responsive UI'],
+    featured: true,
+    clientProject: true,
+    year: '2026',
+  },
   'SpotOn-Vehicle-Management': {
     title: 'SpotOn — Vehicle Parking Management',
     category: 'Full-Stack',
@@ -322,7 +333,7 @@ export const FALLBACK_REPOS = [
   },
 ];
 
-export const HIDDEN_REPOS = [];
+export const HIDDEN_REPOS = ['New-year'];
 
 export const LEADERSHIP_DATA = [
   {
@@ -467,6 +478,22 @@ const PROJECT_PRESETS = [
     tags: ['React', 'TypeScript', 'Tailwind CSS', 'E-Commerce'],
     clientProject: true,
     image: '/images/NOVERTH Streetwear Portfolio Showcase.png',
+  },
+  {
+    match: 'krm_group',
+    description:
+      'Corporate portfolio and digital presence for KRM Group showcasing business verticals, services, and modern brand identity with a clean responsive experience.',
+    tags: ['React', 'JavaScript', 'CSS3', 'Responsive UI'],
+    clientProject: true,
+    image: '/images/KRM Group Corporate Portfolio Showcase.png',
+  },
+  {
+    match: 'krm group',
+    description:
+      'Corporate portfolio and digital presence for KRM Group showcasing business verticals, services, and modern brand identity with a clean responsive experience.',
+    tags: ['React', 'JavaScript', 'CSS3', 'Responsive UI'],
+    clientProject: true,
+    image: '/images/KRM Group Corporate Portfolio Showcase.png',
   },
 ];
 
