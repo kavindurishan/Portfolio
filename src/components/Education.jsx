@@ -1,64 +1,53 @@
-const educationData = [
-  {
-    logo: '/images/SLIIT.png',
-    date: 'Present',
-    title: 'BSc.(Hons) in Information Technology Specialising in Software Engineering',
-    institution: 'Sri Lanka Institute of Information Technology | Malabe, Sri Lanka',
-    tags: [],
-  },
-  {
-    logo: '/images/icbt.jpg',
-    date: '2024 – 2025',
-    title: 'International Diploma in Information Technology',
-    institution: 'International College of Business & Technology (ICBT), Sri Lanka',
-    tags: [],
-  },
-  {
-    logo: '/images/Isipathana-Logo.png',
-    date: '2020 – 2023',
-    title: 'G.C.E. Advanced Level Examination',
-    institution: 'Isipathana College, Colombo 05',
-    tags: [],
-  },
-  {
-    logo: '/images/Isipathana-Logo.png',
-    date: '2015 – 2020',
-    title: 'G.C.E. Ordinary Level Examination',
-    institution: 'Isipathana College, Colombo 05',
-    tags: [],
-  },
-];
+import { EDUCATION_DATA } from '../data/portfolioData';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 
 function Education() {
-  return (
-    <section id="experience" className="experience-section">
-      <div className="container education-wrapper">
-        {/* LEFT SIDE: FIXED TITLE */}
-        <div className="education-left">
-          <h1 className="section-title">Education</h1>
-          <p className="section-subtitle">
-            My professional journey and educational background
-          </p>
-        </div>
+  const [sectionRef, isVisible] = useScrollReveal();
 
-        {/* RIGHT SIDE: TIMELINE */}
-        <div className="education-right">
+  return (
+    <section id="education" className="section">
+      <div
+        ref={sectionRef}
+        className={`container reveal${isVisible ? ' is-visible' : ''}`}
+      >
+        <div className="education-layout">
+          <div className="education-sticky">
+            <span className="section-eyebrow">Academic Background</span>
+            <h2 className="section-title">Education</h2>
+            <p className="section-subtitle">
+              My academic progression in software engineering, information technology, and secondary education.
+            </p>
+          </div>
+
           <div className="timeline">
-            {educationData.map((item, index) => (
-              <div className="timeline-item" key={index}>
-                <div className="timeline-dot"></div>
+            {EDUCATION_DATA.map((item) => (
+              <div className="timeline-item" key={`${item.institution}-${item.date}`}>
+                <span className="timeline-dot" aria-hidden="true" />
                 <div className="timeline-card">
-                  <div className="edu-logo">
-                    <img src={item.logo} alt={`${item.institution} Logo`} />
+                  <div className="timeline-card-top">
+                    <div className="edu-logo-box">
+                      <img src={item.logo} alt={`${item.institution} logo`} loading="lazy" />
+                    </div>
+                    <div>
+                      <div className="timeline-meta">
+                        <span className="timeline-date">{item.date}</span>
+                        <span className="timeline-status">{item.status}</span>
+                      </div>
+                      <h3>{item.title}</h3>
+                      <p className="timeline-institution">
+                        {item.institution} · {item.location}
+                      </p>
+                    </div>
                   </div>
-                  <span className="timeline-date">{item.date}</span>
-                  <h3>{item.title}</h3>
-                  <h4>{item.institution}</h4>
-                  <p>{item.description}</p>
-                  {item.tags.length > 0 && (
-                    <div className="timeline-tags">
-                      {item.tags.map((tag, i) => (
-                        <span key={i}>{tag}</span>
+
+                  <p className="timeline-desc">{item.description}</p>
+
+                  {item.highlights?.length > 0 && (
+                    <div className="project-tags" style={{ marginBottom: 0 }}>
+                      {item.highlights.map((tag) => (
+                        <span key={tag} className="tag-chip">
+                          {tag}
+                        </span>
                       ))}
                     </div>
                   )}

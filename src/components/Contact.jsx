@@ -1,36 +1,48 @@
 import { useState, useRef } from 'react';
 import emailjs from '@emailjs/browser';
+import { PROFILE } from '../data/portfolioData';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 
 const EMAILJS_SERVICE_ID = 'service_ewp981t';
 const EMAILJS_TEMPLATE_ID = 'template_a534vxh';
 const EMAILJS_PUBLIC_KEY = 'r2h-ELGYTcchwdWL5';
 
 function Contact() {
+  const [sectionRef, isVisible] = useScrollReveal();
   const formRef = useRef();
-  const [formData, setFormData] = useState({ from_name: '', from_email: '', subject: '', message: '' });
-  const [formMessage, setFormMessage] = useState({ text: '', type: '' });
+  const [formData, setFormData] = useState({
+    from_name: '',
+    from_email: '',
+    subject: '',
+    message: '',
+  });
+  const [feedback, setFeedback] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const showMessage = (text, type) => {
-    setFormMessage({ text, type });
-    setTimeout(() => setFormMessage({ text: '', type: '' }), 5000);
+  const showFeedback = (text, type) => {
+    setFeedback({ text, type });
+    setTimeout(() => setFeedback({ text: '', type: '' }), 5500);
   };
 
   const handleChange = (e) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const { from_name, from_email, subject, message } = formData;
+
     if (!from_name.trim() || !from_email.trim() || !subject.trim() || !message.trim()) {
-      showMessage('Please fill in all fields.', 'error');
+      showFeedback('Please fill in all fields before sending.', 'error');
       return;
     }
+
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from_email)) {
-      showMessage('Please enter a valid email address.', 'error');
+      showFeedback('Please enter a valid email address.', 'error');
       return;
     }
+
     setIsSubmitting(true);
     try {
       await emailjs.sendForm(
@@ -39,81 +51,196 @@ function Contact() {
         formRef.current,
         EMAILJS_PUBLIC_KEY
       );
-      showMessage("Thank you! Your message has been sent successfully.", 'success');
+      showFeedback('Message sent successfully! I will get back to you soon.', 'success');
       setFormData({ from_name: '', from_email: '', subject: '', message: '' });
     } catch (error) {
       console.error('EmailJS Error:', error);
-      showMessage('Oops! Something went wrong. Please try again later.', 'error');
+      showFeedback('Something went wrong while sending. Please email me directly instead.', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <section id="contact" className="contact-section">
-      <div className="container">
-        <div className="contact-header">
-          <h1 className="section-title">Get In <span>Touch</span></h1>
-          <div className="title-underline"></div>
-          <p className="contact-subtitle">Have a project in mind or want to collaborate? I'd love to hear from you!</p>
+    <section id="contact" className="section section-subtle">
+      <div
+        ref={sectionRef}
+        className={`container reveal${isVisible ? ' is-visible' : ''}`}
+      >
+        <div className="section-header">
+          <span className="section-eyebrow">Get In Touch</span>
+          <h2 className="section-title">Let&apos;s build something together.</h2>
+          <p className="section-subtitle">
+            Open to software engineering internships, freelance collaborations, and exciting engineering conversations.
+          </p>
         </div>
-        <div className="contact-content">
-          <div className="contact-info">
-            <h2>Let's Connect</h2>
-            <p className="info-description">Feel free to reach out through any of these channels. I'm always open to discussing new projects, creative ideas, or opportunities to be part of your visions.</p>
-            <div className="info-items">
-              <a href="https://mail.google.com/mail/?view=cm&fs=1&to=kavindurishan6@gmail.com" className="info-item">
-                <div className="info-icon"><i className="fa-solid fa-envelope"></i></div>
-                <div className="info-details">
-                  <h3>Email</h3>
-                  <p>kavindurishan6@gmail.com</p>
-                </div>
-              </a>
-              <a href="tel:+94778277802" className="info-item">
-                <div className="info-icon"><i className="fa-solid fa-phone"></i></div>
-                <div className="info-details">
-                  <h3>Phone</h3>
-                  <p>+94 778 277 802</p>
-                </div>
-              </a>
-              <a href="https://www.google.com/maps/search/?api=1&query=166/5,+Stanely+Thilakarathna+Mawatha,+Nugegoda" target="_blank" rel="noopener noreferrer" className="info-item">
-                <div className="info-icon"><i className="fa-solid fa-location-dot"></i></div>
-                <div className="info-details">
-                  <h3>Location</h3>
-                  <p>166/5, Stanely Thilakarathna Mawatha, Nugegoda</p>
-                </div>
-              </a>
-            </div>
-            <div className="footer-socials">
-              <a href="https://github.com/kavindurishan" aria-label="GitHub"><i className="fa-brands fa-github"></i></a>
-              <a href="https://www.linkedin.com/in/kavindu-rishan-modarage-448624330/" aria-label="LinkedIn"><i className="fa-brands fa-linkedin-in"></i></a>
-              <a href="https://web.facebook.com/kavindu.rishan.2025" aria-label="Facebook"><i className="fa-brands fa-square-facebook"></i></a>
-              <a href="https://wa.me/94778277802" aria-label="WhatsApp"><i className="fa-brands fa-whatsapp"></i></a>
+
+        <div className="contact-grid">
+          <div className="contact-info-panel">
+            <a
+              href={PROFILE.socials.gmailCompose}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="contact-channel-card"
+            >
+              <div className="contact-channel-icon">
+                <i className="fa-solid fa-envelope" />
+              </div>
+              <div className="contact-channel-text">
+                <span>Email</span>
+                <strong>{PROFILE.email}</strong>
+              </div>
+            </a>
+
+            <a href={`tel:${PROFILE.phoneRaw}`} className="contact-channel-card">
+              <div className="contact-channel-icon">
+                <i className="fa-solid fa-phone" />
+              </div>
+              <div className="contact-channel-text">
+                <span>Phone</span>
+                <strong>{PROFILE.phone}</strong>
+              </div>
+            </a>
+
+            <a
+              href={PROFILE.socials.maps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="contact-channel-card"
+            >
+              <div className="contact-channel-icon">
+                <i className="fa-solid fa-location-dot" />
+              </div>
+              <div className="contact-channel-text">
+                <span>Location</span>
+                <strong>{PROFILE.fullAddress}</strong>
+              </div>
+            </a>
+
+            <div className="contact-socials-box">
+              <h4>Connect on Social</h4>
+              <div className="social-row">
+                <a
+                  href={PROFILE.socials.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm"
+                >
+                  <i className="fa-brands fa-github" /> GitHub
+                </a>
+                <a
+                  href={PROFILE.socials.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm"
+                >
+                  <i className="fa-brands fa-linkedin-in" /> LinkedIn
+                </a>
+                <a
+                  href={PROFILE.socials.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm"
+                >
+                  <i className="fa-brands fa-whatsapp" /> WhatsApp
+                </a>
+                <a
+                  href={PROFILE.socials.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm"
+                >
+                  <i className="fa-brands fa-facebook-f" /> Facebook
+                </a>
+              </div>
             </div>
           </div>
-          <div className="contact-form-container">
-            <form id="contactForm" className="contact-form" ref={formRef} onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label htmlFor="name"><i className="fa-solid fa-user"></i> Full Name</label>
-                <input type="text" id="name" name="from_name" placeholder="Enter your name" required value={formData.from_name} onChange={handleChange} />
+
+          <div className="contact-form-card">
+            <form ref={formRef} onSubmit={handleSubmit} noValidate>
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label htmlFor="from_name">Full Name</label>
+                  <input
+                    id="from_name"
+                    name="from_name"
+                    type="text"
+                    placeholder="Your name"
+                    required
+                    value={formData.from_name}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="from_email">Email Address</label>
+                  <input
+                    id="from_email"
+                    name="from_email"
+                    type="email"
+                    placeholder="you@example.com"
+                    required
+                    value={formData.from_email}
+                    onChange={handleChange}
+                  />
+                </div>
               </div>
+
               <div className="form-group">
-                <label htmlFor="email"><i className="fa-solid fa-envelope"></i> Email Address</label>
-                <input type="email" id="email" name="from_email" placeholder="Enter your email" required value={formData.from_email} onChange={handleChange} />
+                <label htmlFor="subject">Subject</label>
+                <input
+                  id="subject"
+                  name="subject"
+                  type="text"
+                  placeholder="Internship opportunity, project idea, or inquiry"
+                  required
+                  value={formData.subject}
+                  onChange={handleChange}
+                />
               </div>
+
               <div className="form-group">
-                <label htmlFor="subject"><i className="fa-solid fa-tag"></i> Subject</label>
-                <input type="text" id="subject" name="subject" placeholder="What's this about?" required value={formData.subject} onChange={handleChange} />
+                <label htmlFor="message">Message</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows="5"
+                  placeholder="Tell me a bit about what you're looking to build or discuss..."
+                  required
+                  value={formData.message}
+                  onChange={handleChange}
+                />
               </div>
-              <div className="form-group">
-                <label htmlFor="message"><i className="fa-solid fa-message"></i> Message</label>
-                <textarea id="message" name="message" rows="6" placeholder="Tell me about your project or inquiry..." required value={formData.message} onChange={handleChange}></textarea>
-              </div>
-              <button type="submit" className="btn btn-primary submit-btn" disabled={isSubmitting}>
-                {isSubmitting ? (<><i className="fa-solid fa-spinner fa-spin"></i> Sending...</>) : (<><i className="fa-solid fa-paper-plane"></i> <span id="btnText">Send Message</span></>)}
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <i className="fa-solid fa-spinner fa-spin" />
+                    Sending Message...
+                  </>
+                ) : (
+                  <>
+                    <i className="fa-solid fa-paper-plane" />
+                    Send Message
+                  </>
+                )}
               </button>
-              {formMessage.text && (
-                <div id="formMessage" className={`form-message ${formMessage.type}`} style={{ display: 'block' }}>{formMessage.text}</div>
+
+              {feedback.text && (
+                <div className={`form-feedback ${feedback.type}`} role="status">
+                  <i
+                    className={
+                      feedback.type === 'success'
+                        ? 'fa-solid fa-circle-check'
+                        : 'fa-solid fa-circle-exclamation'
+                    }
+                  />
+                  <span>{feedback.text}</span>
+                </div>
               )}
             </form>
           </div>

@@ -1,82 +1,58 @@
-const certificationsData = [
-  {
-    type: 'Certification',
-    title: 'Introducation to Front End Development',
-    provider: 'Meta | Coursera',
-    description: 'Built responsive, accessible web pages using semantic HTML, modern CSS and JavaScript for DOM manipulation, events, and form validation.',
-    tags: ['HTML', 'CSS', 'Java Script', 'Web Development'],
-    certUrl: 'https://coursera.org/verify/NWKZE8ZR5X8Z',
-  },
-  {
-    type: 'Certification',
-    title: 'Web Designing for Beginners',
-    provider: 'University of Moratuwa | UOM',
-    description: 'Developed interactive front-end components (menus, modals, tabs) with clean HTML structure, polished CSS styling, and vanilla JavaScript to add dynamic behavior and smooth user experiences.',
-    tags: ['HTML', 'CSS', 'Java Script', 'Web Development'],
-    certUrl: 'https://open.uom.lk/verify',
-  },
-  {
-    type: 'Certificate',
-    title: 'Python for Beginners',
-    provider: 'University of Moratuwa | UOM',
-    description: 'Built a strong foundation in Python programming, logic building, and problem solving.',
-    tags: ['Python', 'Web Development'],
-    certUrl: 'https://open.uom.lk/verify',
-  },
-  {
-    type: 'Certificate',
-    title: 'Python for Beginners',
-    provider: 'DP Education',
-    description: 'Built a strong foundation in Python programming, logic building, and problem solving.',
-    tags: ['Python', 'Web Development'],
-    certUrl: null,
-  },
-];
-
-function CertificateButton({ url }) {
-  if (!url) return null;
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="certificate-btn">
-      <span className="cert-icon">
-        <i className="fa-solid fa-certificate"></i>
-      </span>
-      <span className="cert-text">View Certificate</span>
-      <span className="cert-arrow">
-        <i className="fa-solid fa-arrow-up-right-from-square"></i>
-      </span>
-    </a>
-  );
-}
+import { CERTIFICATIONS_DATA } from '../data/portfolioData';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 
 function Certifications() {
+  const [sectionRef, isVisible] = useScrollReveal();
+
   return (
-    <section id="courses" className="courses-section">
-      <div className="container courses-wrapper">
-        {/* LEFT SIDE: COURSES CONTENT */}
-        <div className="courses-left">
-          {certificationsData.map((cert, index) => (
-            <div className="course-card" key={index}>
-              <span className="course-type">{cert.type}</span>
-              <h3>{cert.title}</h3>
-              <p className="course-provider">{cert.provider}</p>
-              <p className="course-text">{cert.description}</p>
-              <div className="course-tags">
-                {cert.tags.map((tag, i) => (
-                  <span key={i}>{tag}</span>
-                ))}
-              </div>
-              <CertificateButton url={cert.certUrl} />
-            </div>
-          ))}
+    <section id="certifications" className="section section-subtle">
+      <div
+        ref={sectionRef}
+        className={`container reveal${isVisible ? ' is-visible' : ''}`}
+      >
+        <div className="section-header">
+          <span className="section-eyebrow">Credentials</span>
+          <h2 className="section-title">Certifications &amp; Courses</h2>
+          <p className="section-subtitle">
+            Verified technical certifications and foundational courses supporting my software engineering toolkit.
+          </p>
         </div>
 
-        {/* RIGHT SIDE: TITLE */}
-        <div className="courses-right">
-          <h1 className="section-title">Certifications <br />&amp; <span>Courses</span></h1>
-          <p className="courses-description">
-            Professional courses, certifications, and workshops that
-            helped me improve my technical and creative skills.
-          </p>
+        <div className="certs-grid">
+          {CERTIFICATIONS_DATA.map((cert, idx) => (
+            <article className="cert-card" key={`${cert.title}-${idx}`}>
+              <div className="cert-top-row">
+                <span className="cert-type-badge">{cert.type}</span>
+                <span className="cert-year">{cert.year}</span>
+              </div>
+
+              <h3>{cert.title}</h3>
+              <p className="cert-provider">{cert.provider}</p>
+              <p className="cert-desc">{cert.description}</p>
+
+              <div className="cert-footer">
+                <div className="project-tags" style={{ marginBottom: 0 }}>
+                  {cert.tags.map((tag) => (
+                    <span key={tag} className="tag-chip">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                {cert.certUrl && (
+                  <a
+                    href={cert.certUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cert-verify-link"
+                  >
+                    Verify
+                    <i className="fa-solid fa-arrow-up-right-from-square" />
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
