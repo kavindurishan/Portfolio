@@ -52,6 +52,56 @@ function ContactStudio() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reviews, setReviews] = useState([]);
+  const [reviewIndex, setReviewIndex] = useState(0);
+  const [reviewDir, setReviewDir] = useState('next');
+  const [reviewsPerView, setReviewsPerView] = useState(() => {
+    if (typeof window === 'undefined') return 3;
+    if (window.innerWidth <= 680) return 1;
+    if (window.innerWidth <= 1040) return 2;
+    return 3;
+  });
+  const touchStartXRef = useRef(null);
+
+  useEffect(() => {
+    const updatePerView = () => {
+      if (window.innerWidth <= 680) setReviewsPerView(1);
+      else if (window.innerWidth <= 1040) setReviewsPerView(2);
+      else setReviewsPerView(3);
+    };
+    window.addEventListener('resize', updatePerView);
+    return () => window.removeEventListener('resize', updatePerView);
+  }, []);
+
+  const handlePrevReview = () => {
+    if (reviews.length <= 1) return;
+    setReviewDir('prev');
+    setReviewIndex((prev) => (prev - 1 + reviews.length) % reviews.length);
+  };
+
+  const handleNextReview = () => {
+    if (reviews.length <= 1) return;
+    setReviewDir('next');
+    setReviewIndex((prev) => (prev + 1) % reviews.length);
+  };
+
+  const handleReviewTouchStart = (e) => {
+    touchStartXRef.current = e.touches[0].clientX;
+  };
+
+  const handleReviewTouchEnd = (e) => {
+    if (touchStartXRef.current === null || reviews.length <= 1) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(deltaX) < 40) return;
+    if (deltaX < 0) handleNextReview();
+    else handlePrevReview();
+  };
+
+  const visibleReviewCount = Math.min(reviewsPerView, reviews.length);
+  const visibleReviews = Array.from({ length: visibleReviewCount }, (_, offset) => {
+    const idx = (reviewIndex + offset) % reviews.length;
+    return { rev: reviews[idx], idx };
+  });
 
   useEffect(() => {
     let active = true;
@@ -369,32 +419,103 @@ function ContactStudio() {
         {/* APPROVED CLIENT TESTIMONIALS */}
         {reviews.length > 0 && (
           <BentoTile className="span-12">
-            <span className="tile-kicker">
-              <i className="fa-solid fa-star" />
-              Client Testimonials
-            </span>
-            <h2 className="tile-heading" style={{ marginBottom: 18 }}>
-              What Clients Say
-            </h2>
+            <div className="reviews-header-row">
+              <div>
+                <span className="tile-kicker">
+                  <i className="fa-solid fa-star" />
+                  Client Testimonials
+                </span>
+                <h2 className="tile-heading" style={{ marginBottom: 0 }}>
+                  What Clients Say
+                </h2>
+              </div>
 
-            <div className="reviews-bento-grid">
-              {reviews.map((rev) => (
-                <div className="review-card" key={rev._id || rev.clientName}>
-                  <div className="review-card-stars" aria-label={`${rev.rating || 5} out of 5 stars`}>
-                    {Array.from({ length: rev.rating || 5 }).map((_, i) => (
-                      <i key={i} className="fa-solid fa-star" />
-                    ))}
-                  </div>
-                  <p className="review-card-quote">&ldquo;{rev.message}&rdquo;</p>
-                  <div className="review-card-author">
-                    <strong>{rev.clientName}</strong>
-                    <span>
-                      {[rev.role, rev.company].filter(Boolean).join(' · ') || rev.project || 'Client'}
-                    </span>
-                  </div>
+              {reviews.length > 1 && (
+                <div className="reviews-nav-controls">
+                  <span className="reviews-counter" aria-live="polite">
+                    {String(reviewIndex + 1).padStart(2, '0')} / {String(reviews.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    className="reviews-arrow-btn"
+                    onClick={handlePrevReview}
+                    aria-label="Previous client review"
+                    title="Previous review"
+                  >
+                    <i className="fa-solid fa-arrow-left" />
+                  </button>
+                  <button
+                    type="button"
+                    className="reviews-arrow-btn"
+                    onClick={handleNextReview}
+                    aria-label="Next client review"
+                    title="Next review"
+                  >
+                    <i className="fa-solid fa-arrow-right" />
+                  </button>
                 </div>
-              ))}
+              )}
             </div>
+
+            <div
+              key={`${reviewIndex}-${visibleReviewCount}`}
+              className={`reviews-bento-grid reviews-cols-${visibleReviewCount} review-anim-${reviewDir}`}
+              onTouchStart={handleReviewTouchStart}
+              onTouchEnd={handleReviewTouchEnd}
+            >
+              {visibleReviews.map(({ rev, idx }) => {
+                const initials = (rev.clientName || 'C')
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() || '')
+                  .join('');
+
+                return (
+                  <div className="review-card" key={`${rev._id || rev.clientName}-${idx}`}>
+                    <div className="review-card-top">
+                      <div className="review-card-stars" aria-label={`${rev.rating || 5} out of 5 stars`}>
+                        {Array.from({ length: rev.rating || 5 }).map((_, i) => (
+                          <i key={i} className="fa-solid fa-star" />
+                        ))}
+                      </div>
+                      <i className="fa-solid fa-quote-right review-quote-mark" aria-hidden="true" />
+                    </div>
+
+                    <p className="review-card-quote">&ldquo;{rev.message}&rdquo;</p>
+
+                    <div className="review-card-author">
+                      <span className="review-avatar" aria-hidden="true">{initials}</span>
+                      <div className="review-author-meta">
+                        <strong>{rev.clientName}</strong>
+                        <span>
+                          {[rev.role, rev.company].filter(Boolean).join(' · ') || rev.project || 'Client'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {reviews.length > 1 && (
+              <div className="reviews-footer-dots">
+                <div className="pager-dots">
+                  {reviews.map((rev, idx) => (
+                    <button
+                      key={rev._id || idx}
+                      type="button"
+                      className={`pager-dot${reviewIndex === idx ? ' active' : ''}`}
+                      onClick={() => {
+                        setReviewDir(idx >= reviewIndex ? 'next' : 'prev');
+                        setReviewIndex(idx);
+                      }}
+                      aria-label={`View review ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </BentoTile>
         )}
       </div>

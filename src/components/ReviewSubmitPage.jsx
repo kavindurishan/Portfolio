@@ -108,8 +108,8 @@ function ReviewSubmitPage({ onExit }) {
 
   return (
     <div className="studio-view" style={{ maxWidth: 680, margin: '20px auto 0' }}>
-      <BentoTile style={{ padding: '28px 26px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, gap: 12 }}>
+      <BentoTile>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, gap: 12 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <img src="/images/krm-logo.png" alt="KRM Logo" className="brand-logo-img" />
             <span className="topbar-brand-divider" aria-hidden="true" />

@@ -181,7 +181,7 @@ function JourneyStudio() {
           <div className="cert-mini-grid">
             {certifications.map((cert, idx) => (
               <div className="cert-mini-card" key={`${cert.title}-${idx}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <span className="snapshot-date">{cert.type}</span>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                     {cert.year}

@@ -317,14 +317,14 @@ function OverviewBento({ onNavigate }) {
                 <h3>{activeSpotlight.title}</h3>
                 <p>{activeSpotlight.description}</p>
 
-                <div className="chip-wrap" style={{ marginBottom: 18, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                <div className="chip-wrap" style={{ marginBottom: 18 }}>
                   {activeSpotlight.tags.slice(0, 3).map((tag) => (
-                    <span key={tag} className="chip chip-muted" style={{ whiteSpace: 'nowrap' }}>
+                    <span key={tag} className="chip chip-muted">
                       {tag}
                     </span>
                   ))}
                   {activeSpotlight.tags.length > 3 && (
-                    <span className="chip chip-muted" style={{ whiteSpace: 'nowrap' }}>
+                    <span className="chip chip-muted">
                       +{activeSpotlight.tags.length - 3}
                     </span>
                   )}
@@ -359,7 +359,7 @@ function OverviewBento({ onNavigate }) {
         <BentoTile className="span-4">
           <div className="telemetry-stack">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
                 <span className="tile-kicker" style={{ marginBottom: 0 }}>
                   <i className="fa-brands fa-github" />
                   GitHub Pulse
