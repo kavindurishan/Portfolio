@@ -2664,15 +2664,17 @@ a.snapshot-row:hover .contact-action-pill,
 }
 
 .review-avatar {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--radius-full);
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-border);
   color: var(--accent-copper);
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2684,14 +2686,14 @@ a.snapshot-row:hover .contact-action-pill,
   flex: 1;
 }
 
-.review-card-author strong {
+.review-author-meta strong {
   display: block;
   font-size: 0.9rem;
   color: var(--text-primary);
   overflow-wrap: break-word;
 }
 
-.review-card-author span {
+.review-author-meta span {
   display: block;
   font-family: var(--font-mono);
   font-size: 0.72rem;
